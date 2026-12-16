@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Testicular loss after torsion in Brazil's public health system, 2008-2025: analysis code"
+type: software
+license: MIT
+version: 1.0.0
+date-released: 2026-12-16
+repository-code: "https://github.com/antonio-laste/testicular-torsion-sus"
+authors:
+  - family-names: Py Laste
+    given-names: Antônio
+    affiliation: "Universidade Federal de Ciências da Saúde de Porto Alegre (UFCSPA)"
+    orcid: "https://orcid.org/0009-0001-2906-7386"
+  - family-names: Py Laste
+    given-names: Henrique
+    affiliation: "Grupo Hospitalar Conceição (GHC)"
+    orcid: "https://orcid.org/0000-0002-8567-5677"
+keywords:
+  - testicular torsion
+  - orchiectomy
+  - DATASUS
+  - SIH/SUS
+  - joinpoint regression
