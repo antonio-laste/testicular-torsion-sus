@@ -1,0 +1,14 @@
+,OR,lo,hi
+Intercept,1.07,0.924,1.238
+"C(age_group, Treatment('12-17'))[T.<1]",1.845,1.487,2.289
+"C(age_group, Treatment('12-17'))[T.1-11]",1.02,0.935,1.112
+"C(age_group, Treatment('12-17'))[T.18-29]",1.055,1.009,1.102
+"C(age_group, Treatment('12-17'))[T.>=30]",1.846,1.718,1.984
+"C(region, Treatment('Southeast'))[T.Central-West]",1.126,0.957,1.326
+"C(region, Treatment('Southeast'))[T.North]",1.632,1.361,1.958
+"C(region, Treatment('Southeast'))[T.Northeast]",1.594,1.399,1.817
+"C(region, Treatment('Southeast'))[T.South]",1.046,0.929,1.177
+"C(hosp_vol_cat, Treatment('>=12/yr'))[T.1-4/yr]",1.128,1.019,1.248
+"C(hosp_vol_cat, Treatment('>=12/yr'))[T.5-11/yr]",1.077,0.99,1.17
+outside_municipality,1.229,1.168,1.294
+I(year - 2011),0.994,0.984,1.005

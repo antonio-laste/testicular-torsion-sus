@@ -1,0 +1,5 @@
+model,term,ratio,lo,hi
+orchiectomy_odds,pand,0.944,0.882,1.011
+orchiectomy_odds,post,0.937,0.861,1.02
+volume_rate,pand,1.09,1.022,1.162
+volume_rate,post,0.946,0.873,1.026

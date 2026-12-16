@@ -24,3 +24,6 @@ Orchiectomy = any act 04.09.04.016-9 in the AIH (SIH-SP). Salvage = 04.09.04.022
 
 ## License
 MIT (see `LICENSE`).
+
+## Results
+Aggregated outputs (flow counts, Table 1, annual series, joinpoint, regression and interrupted time-series estimates, state rates, NCI Joinpoint input) are in `results/`. They contain no individual-level data.
