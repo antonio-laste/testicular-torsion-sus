@@ -1,4 +1,8 @@
-import matplotlib; matplotlib.use("Agg")
+"""Supplementary Figure S1 (flow diagram). Counts are typed from results/flow.txt and the printed output of
+script 07 (exclusion categories). Usage: python 08_figure_s1_flow.py (writes figures/figureS1_flow.png)
+"""
+import os, matplotlib; matplotlib.use("Agg")
+os.makedirs("figures", exist_ok=True)
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 fig, ax = plt.subplots(figsize=(8, 9)); ax.set_xlim(0, 10); ax.set_ylim(0, 12); ax.axis("off")

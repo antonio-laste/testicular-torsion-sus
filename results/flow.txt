@@ -1,4 +1,4 @@
-registros_lidos: 97324
-N44_e_procedimento: 79905
-apos_deduplicar_AIH: 79905
-analise_final: 74037
+records_read: 97324
+N44_with_salvage_or_orchiectomy: 79905
+after_AIH_deduplication: 79905
+final_analysis_2008_2025: 74037

@@ -1,5 +1,5 @@
-"""Torção testicular no SUS 2008-2025: análise.
-Uso: python3 02_analise.py torcao_sih_2008_2025.csv pasta_saida [torcao_sp_atos.csv]
+"""Testicular torsion in the SUS, 2008-2025: main analysis.
+Usage: python 03_main_analysis.py torcao_sih_2008_2025.csv OUTPUT_FOLDER torcao_sp_atos.csv
 """
 import sys, os, itertools, warnings
 import numpy as np, pandas as pd
@@ -7,32 +7,32 @@ import statsmodels.api as sm
 import statsmodels.formula.api as smf
 warnings.filterwarnings("ignore")
 
-SALV = ["0409040223", "0409040126", "0409040134"]  # destorção + fixação; orquidopexias com CID N44
-PERDA, EXPL = "0409040169", "0409040096"
+SALVAGE = ["0409040223", "0409040126", "0409040134"]  # detorsion + fixation; orchidopexies (with ICD N44)
+ORCHIECTOMY, EXPLORATION = "0409040169", "0409040096"
 REG = {"1": "North", "2": "Northeast", "3": "Southeast", "4": "South", "5": "Central-West"}
 
-def carregar(path, sp_path=None):
+def load_data(path, sp_path=None):
     d = pd.read_csv(path, dtype=str)
     d["PROC_REA"] = d["PROC_REA"].str.strip()
     d["DIAG_PRINC"] = d["DIAG_PRINC"].str.strip().str.upper()
     n0 = len(d)
     d = d[d["DIAG_PRINC"].str.startswith("N44", na=False)].copy()
-    if sp_path:   # classifica pela presença de atos no SIH-SP (inclui AIH de cirurgias múltiplas)
+    if sp_path:   # classify by acts listed in SIH-SP (opens multiple-surgery AIHs)
         sp = pd.read_csv(sp_path, dtype=str, usecols=["SP_NAIH", "SP_ATOPROF"])
         atos = sp.groupby("SP_NAIH")["SP_ATOPROF"].agg(set)
         has = lambda codes: d["N_AIH"].map(lambda a: bool(atos.get(a, set()) & set(codes)))
         d["sp_found"] = d["N_AIH"].isin(atos.index)
-        d["has_orch"], d["has_salv"] = has([PERDA]), has(SALV)
-        # sem SP: cai no procedimento principal
-        d.loc[~d.sp_found, "has_orch"] = d["PROC_REA"] == PERDA
-        d.loc[~d.sp_found, "has_salv"] = d["PROC_REA"].isin(SALV)
+        d["has_orch"], d["has_salv"] = has([ORCHIECTOMY]), has(SALVAGE)
+        # AIH not found in SP: fall back to the main billed procedure
+        d.loc[~d.sp_found, "has_orch"] = d["PROC_REA"] == ORCHIECTOMY
+        d.loc[~d.sp_found, "has_salv"] = d["PROC_REA"].isin(SALVAGE)
         d = d[d.has_orch | d.has_salv].copy()
         d["orchiectomy"] = d["has_orch"].astype(int)
     else:
-        d = d[d["PROC_REA"].isin(SALV + [PERDA])].copy()
-        d["orchiectomy"] = (d["PROC_REA"] == PERDA).astype(int)
+        d = d[d["PROC_REA"].isin(SALVAGE + [ORCHIECTOMY])].copy()
+        d["orchiectomy"] = (d["PROC_REA"] == ORCHIECTOMY).astype(int)
     n1 = len(d)
-    d = d.drop_duplicates("N_AIH")              # AIH repetida em meses diferentes
+    d = d.drop_duplicates("N_AIH")              # same AIH billed in more than one month
     n2 = len(d)
     d["dt"] = pd.to_datetime(d["DT_INTER"], format="%Y%m%d", errors="coerce")
     d["year"] = d["dt"].dt.year
@@ -48,11 +48,12 @@ def carregar(path, sp_path=None):
     d["period"] = np.select([d["dt"] < "2020-03-01", d["dt"] < "2022-01-01"], ["pre", "pandemic"], "post")
     d["los"] = pd.to_numeric(d["DIAS_PERM"], errors="coerce")
     d["death"] = pd.to_numeric(d["MORTE"], errors="coerce")
-    fluxo = {"registros_lidos": n0, "N44_e_procedimento": n1, "apos_deduplicar_AIH": n2, "analise_final": len(d)}
-    return d, fluxo
+    flow = {"records_read": n0, "N44_with_salvage_or_orchiectomy": n1, "after_AIH_deduplication": n2, "final_analysis_2008_2025": len(d)}
+    return d, flow
 
 def joinpoint(y, n, x, max_jp=2, min_seg=3):
-    """Regressão segmentada log-linear da proporção (WLS, pesos binomiais), seleção por BIC."""
+    """Segmented log-linear regression of a proportion (WLS, inverse delta-method variance of log p), BIC selection.
+    Cross-checked against the NCI Joinpoint Regression Program 6.1.0 (same joinpoints and APCs; NCI CIs are empirical-quantile)."""
     p = y / n; ok = p > 0; x, p, n, y = x[ok], p[ok], n[ok], y[ok]
     ly = np.log(p); w = 1 / ((1 - p) / (n * p))
     best = None
@@ -77,16 +78,16 @@ def joinpoint(y, n, x, max_jp=2, min_seg=3):
 
 def main(path, out, sp_path=None):
     os.makedirs(out, exist_ok=True)
-    d, fluxo = carregar(path, sp_path)
-    with open(f"{out}/fluxo.txt", "w") as f: f.write("\n".join(f"{k}: {v}" for k, v in fluxo.items()))
-    # Tabela 1
+    d, flow = load_data(path, sp_path)
+    with open(f"{out}/flow.txt", "w") as f: f.write("\n".join(f"{k}: {v}" for k, v in flow.items()))
+    # Table 1
     rows = []
     for var in ["age_group", "region", "outside_municipality", "hosp_vol_cat", "period"]:
         t = d.groupby(var, observed=True)["orchiectomy"].agg(["size", "sum"])
         for lvl, r in t.iterrows():
             rows.append([var, lvl, r["size"], r["sum"], 100 * r["sum"] / r["size"]])
     pd.DataFrame(rows, columns=["variable", "level", "n", "orchiectomies", "orchiectomy_%"]).to_csv(f"{out}/table1.csv", index=False)
-    # Tendência anual
+    # Annual trend and joinpoint
     yr = d.groupby("year")["orchiectomy"].agg(n="size", y="sum").reset_index()
     yr.to_csv(f"{out}/annual.csv", index=False)
     jp = []
@@ -96,14 +97,14 @@ def main(path, out, sp_path=None):
         for s in segs: jp.append([reg, "APC", *s])
         jp.append([reg, "AAPC", a.year.min(), a.year.max(), *aapc])
     pd.DataFrame(jp, columns=["region", "type", "start", "end", "pct", "lo", "hi"]).round(2).to_csv(f"{out}/joinpoint.csv", index=False)
-    # Modelo: GEE logístico, cluster = hospital
+    # Logistic GEE, exchangeable correlation, clustered by hospital (CNES); robust SEs
     m_df = d.dropna(subset=["age_group", "region", "hosp_vol_cat"])
     gee = smf.gee("orchiectomy ~ C(age_group, Treatment('12-17')) + C(region, Treatment('Southeast')) + outside_municipality"
                   " + C(hosp_vol_cat, Treatment('>=12/yr')) + I(year-2008)", groups="CNES", data=m_df,
                   family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
     ors = pd.DataFrame({"OR": np.exp(gee.params), "lo": np.exp(gee.conf_int()[0]), "hi": np.exp(gee.conf_int()[1]), "p": gee.pvalues}).round(3)
     ors.to_csv(f"{out}/model_or.csv")
-    # Série interrompida mensal
+    # Interrupted time series, monthly, 2008-2025 (superseded in the manuscript by the 2012-2025 analysis in scripts 04-05)
     mo = d.groupby(d["dt"].dt.to_period("M"))["orchiectomy"].agg(n="size", y="sum")
     mo = mo.reindex(pd.period_range("2008-01", "2025-12", freq="M"), fill_value=0).reset_index(names="m")
     mo["t"] = np.arange(len(mo)); mo["mon"] = mo["m"].dt.month
@@ -119,7 +120,7 @@ def main(path, out, sp_path=None):
         "lo": list(np.exp(its.conf_int().loc[["pand", "post"], 0])) + list(np.exp(vol.conf_int().loc[["pand", "post"], 0])),
         "hi": list(np.exp(its.conf_int().loc[["pand", "post"], 1])) + list(np.exp(vol.conf_int().loc[["pand", "post"], 1]))}).round(3)
     its_res.to_csv(f"{out}/its.csv", index=False)
-    print(open(f"{out}/fluxo.txt").read()); print(pd.read_csv(f"{out}/table1.csv")); print(pd.read_csv(f"{out}/joinpoint.csv")); print(ors); print(its_res)
+    print(open(f"{out}/flow.txt").read()); print(pd.read_csv(f"{out}/table1.csv")); print(pd.read_csv(f"{out}/joinpoint.csv")); print(ors); print(its_res)
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)

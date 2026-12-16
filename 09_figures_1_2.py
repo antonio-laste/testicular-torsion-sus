@@ -1,8 +1,13 @@
+"""Figure 1 (annual volume and orchiectomy proportion) and Figure 2 (map by state of hospitalization).
+Needs results/annual.csv, results/uf.csv and a GeoJSON of Brazilian states with a "sigla" property saved as
+br_states.geojson (IBGE state boundaries, e.g. exported from the geobr package). Usage: python 09_figures_1_2.py
+"""
 import json, sys, pandas as pd, numpy as np, matplotlib
 matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon
 from matplotlib.collections import PatchCollection
 R="results"; F="figures"
+import os; os.makedirs(F, exist_ok=True)
 a=pd.read_csv(f"{R}/annual.csv"); a["pct"]=100*a.y/a.n
 fig,ax=plt.subplots(figsize=(7,4),dpi=300); ax2=ax.twinx()
 ax2.bar(a.year,a.n,color="#d9d9d9",width=0.7,label="Surgical admissions (n)"); ax2.set_ylabel("Surgical admissions, n")

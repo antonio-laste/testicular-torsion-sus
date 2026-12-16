@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+figures/
+br_states.geojson
+*.csv.gz
+torcao_*.csv
